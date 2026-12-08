@@ -6,10 +6,11 @@ import { del, get, put } from "@vercel/blob";
 
 /**
  * Storage driver. Local disk (a mounted Docker volume) by default; private Vercel Blob storage when
- * BLOB_READ_WRITE_TOKEN is set (Vercel's disk is read-only and wiped between deploys).
+ * a Blob store is connected (Vercel's disk is read-only and wiped between deploys).
  * Keys stored in the DB: "2026-12/abc.pdf" (disk) or "blob:uploads/2026-12/abc.pdf" (Vercel Blob).
  */
-const blobEnabled = () => !!process.env.BLOB_READ_WRITE_TOKEN;
+// Token auth (BLOB_READ_WRITE_TOKEN) or Vercel OIDC auth (BLOB_STORE_ID, the default for newly connected stores).
+const blobEnabled = () => !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
 const ROOT = path.resolve(process.env.UPLOAD_DIR || "./uploads");
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
