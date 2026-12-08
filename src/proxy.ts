@@ -31,7 +31,7 @@ export function proxy(request: NextRequest) {
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-    process.env.CSP_UPGRADE_INSECURE === "true" ? "upgrade-insecure-requests" : "",
+    process.env.CSP_UPGRADE_INSECURE === "true" || process.env.VERCEL === "1" ? "upgrade-insecure-requests" : "",
   ]
     .filter(Boolean)
     .join("; ");

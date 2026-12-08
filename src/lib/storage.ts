@@ -2,11 +2,14 @@ import "server-only";
 import { mkdir, readFile, writeFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
+import { del, get, put } from "@vercel/blob";
 
 /**
- * Storage driver. Local disk (a mounted Docker volume) by default.
- * For multi-node deployments swap this module for S3/R2/GCS — the rest of the app only uses these 3 functions.
+ * Storage driver. Local disk (a mounted Docker volume) by default; private Vercel Blob storage when
+ * BLOB_READ_WRITE_TOKEN is set (Vercel's disk is read-only and wiped between deploys).
+ * Keys stored in the DB: "2026-12/abc.pdf" (disk) or "blob:uploads/2026-12/abc.pdf" (Vercel Blob).
  */
+const blobEnabled = () => !!process.env.BLOB_READ_WRITE_TOKEN;
 const ROOT = path.resolve(process.env.UPLOAD_DIR || "./uploads");
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -45,6 +48,10 @@ export function sniffMime(buf: Buffer, declared: string, filename: string): stri
 
 export async function saveFile(buf: Buffer, mime: string) {
   const key = `${new Date().toISOString().slice(0, 7)}/${randomBytes(18).toString("base64url")}.${ALLOWED[mime]}`;
+  if (blobEnabled()) {
+    const res = await put(`uploads/${key}`, buf, { access: "private", contentType: mime, addRandomSuffix: false });
+    return `blob:${res.pathname}`;
+  }
   const full = path.join(ROOT, key);
   await mkdir(path.dirname(full), { recursive: true });
   await writeFile(full, buf, { mode: 0o640 });
@@ -57,8 +64,19 @@ function resolveKey(key: string) {
   return full;
 }
 
-export const readStored = (key: string) => readFile(resolveKey(key));
-export const deleteStored = (key: string) => unlink(resolveKey(key)).catch(() => undefined);
+export async function readStored(key: string): Promise<Buffer> {
+  if (key.startsWith("blob:")) {
+    const res = await get(key.slice(5), { access: "private" });
+    if (!res || res.statusCode !== 200 || !res.stream) throw new Error("Not found");
+    return Buffer.from(await new Response(res.stream).arrayBuffer());
+  }
+  return readFile(resolveKey(key));
+}
+
+export async function deleteStored(key: string) {
+  if (key.startsWith("blob:")) return del(key.slice(5)).catch(() => undefined);
+  return unlink(resolveKey(key)).catch(() => undefined);
+}
 
 export function safeFilename(name: string) {
   return name.replace(/[^\w.\- ]+/g, "_").slice(0, 120) || "file";
