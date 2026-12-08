@@ -1,0 +1,84 @@
+# My Roadmaps (private, single owner): nginx -> app replicas -> Postgres + Redis
+# First:  npm run set-password   (writes OWNER_PASSWORD_HASH + SESSION_SECRET to .env)
+# Start:  docker compose up -d --build
+# Scale:  docker compose up -d --scale app=3
+name: roadmap-hub
+
+x-db-url: &db_url postgresql://${POSTGRES_USER:-roadmap}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-roadmap}?schema=public
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-roadmap}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-roadmap}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}", "--appendonly", "yes"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes: [redisdata:/data]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build: { context: ., target: migrator }
+    environment:
+      DATABASE_URL: *db_url
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [backend]
+    restart: "no"
+
+  app:
+    build: { context: ., target: runner }
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: *db_url
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      OWNER_PASSWORD_HASH: ${OWNER_PASSWORD_HASH:?run npm run set-password first}
+      SESSION_SECRET: ${SESSION_SECRET:?run npm run set-password first}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      CSP_UPGRADE_INSECURE: ${CSP_UPGRADE_INSECURE:-false}
+    volumes: [uploads:/data/uploads]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    networks: [backend]
+    read_only: true
+    tmpfs: ["/tmp", "/app/.next/cache:uid=1001,gid=1001,mode=0755"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    # Only reachable from this machine. Change to "${HTTP_PORT:-8080}:80" to open it on your LAN (behind your password).
+    ports: ["127.0.0.1:${HTTP_PORT:-8080}:80"]
+    volumes: [./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro]
+    depends_on: [app]
+    networks: [backend]
+
+volumes:
+  pgdata:
+  redisdata:
+  uploads:
+
+networks:
+  backend:

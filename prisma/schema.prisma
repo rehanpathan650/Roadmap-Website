@@ -1,0 +1,117 @@
+// Personal roadmap tracker — single owner, no accounts.
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ProgressStatus {
+  IN_PROGRESS
+  DONE
+}
+
+enum ResourceKind {
+  ARTICLE
+  VIDEO
+  PLAYLIST
+  BOOK
+  COURSE
+  DOCS
+  REPO
+  TOOL
+  LINK
+}
+
+/// Progress on one topic of one roadmap.
+model Progress {
+  id          String         @id @default(cuid())
+  roadmapSlug String
+  topicId     String
+  status      ProgressStatus @default(DONE)
+  updatedAt   DateTime       @updatedAt
+
+  @@unique([roadmapSlug, topicId])
+  @@index([updatedAt])
+}
+
+/// A "mini roadmap" / note: markdown + resources + files, nestable without limit.
+model Guide {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  summary     String
+  content     String   @db.Text
+  roadmapSlug String
+  topicId     String?
+  level       String   @default("Beginner")
+  views       Int      @default(0)
+  parentId    String?
+  parent      Guide?   @relation("GuideTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Guide[]  @relation("GuideTree")
+  tags        String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  resources   Resource[]
+  attachments Attachment[]
+
+  @@index([roadmapSlug, createdAt])
+  @@index([parentId])
+}
+
+model Resource {
+  id       String       @id @default(cuid())
+  guideId  String
+  guide    Guide        @relation(fields: [guideId], references: [id], onDelete: Cascade)
+  kind     ResourceKind
+  title    String
+  url      String
+  note     String?
+  free     Boolean      @default(true)
+  position Int          @default(0)
+
+  @@index([guideId, position])
+}
+
+model Attachment {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  filename  String
+  mimeType  String
+  size      Int
+  guideId   String?
+  guide     Guide?   @relation(fields: [guideId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([guideId])
+}
+
+/// A linked competitive-programming / dev profile (Codeforces, LeetCode, AtCoder, GitHub…).
+/// `stats` is a cached snapshot refreshed from the platform's public API.
+model PlatformAccount {
+  id        String    @id @default(cuid())
+  platform  String    @unique
+  handle    String
+  stats     Json?
+  error     String?
+  fetchedAt DateTime?
+  createdAt DateTime  @default(now())
+}
+
+// Personal links (YouTube videos/playlists, articles, problems…) pinned to a roadmap topic.
+model TopicLink {
+  id          String       @id @default(cuid())
+  roadmapSlug String
+  topicId     String
+  kind        ResourceKind @default(LINK)
+  title       String
+  url         String
+  createdAt   DateTime     @default(now())
+
+  @@index([roadmapSlug, topicId])
+}
