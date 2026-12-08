@@ -1,7 +1,8 @@
 import { after } from "next/server";
 import { ExternalLink } from "lucide-react";
-import { PLATFORMS, getAccounts, platformIds, refreshStale, upcomingContests } from "@/lib/platforms";
-import { AccountForm } from "@/components/account-form";
+import { PLATFORMS, getAccounts, isConnected, platformIds, refreshStale, upcomingContests } from "@/lib/platforms";
+import { ConnectAccount, type PendingItem } from "@/components/connect-account";
+import { VERIFY_TTL_MS, instructionsFor } from "@/lib/verify";
 import { AccountBody, AccountHeader } from "@/components/account-cards";
 import { ContestAlerts } from "@/components/contest-alerts";
 
@@ -28,27 +29,38 @@ const PRACTICE = {
 export default async function AccountsPage() {
   after(refreshStale);
   const [accounts, contests] = await Promise.all([getAccounts(), upcomingContests(8)]);
-  const have = new Set(accounts.map((a) => a.platform));
-  const options = platformIds.map((id) => ({ id, label: `${PLATFORMS[id].label}${have.has(id) ? " (replace)" : ""}${PLATFORMS[id].live ? "" : " · link only"}` }));
-  const cp = accounts.filter((a) => PLATFORMS[a.platform].group === "cp");
-  const ai = accounts.filter((a) => PLATFORMS[a.platform].group === "ai");
+  const options = platformIds.map((id) => ({ id, label: PLATFORMS[id].label, live: PLATFORMS[id].live, example: PLATFORMS[id].profile("your_handle") }));
+  const pending: PendingItem[] = accounts
+    .filter((a) => a.pendingHandle && a.verifyCode && a.verifyStartedAt)
+    .map((a) => ({
+      platform: a.platform,
+      label: PLATFORMS[a.platform].label,
+      handle: a.pendingHandle!,
+      code: a.verifyCode!,
+      expiresAt: a.verifyStartedAt!.getTime() + VERIFY_TTL_MS,
+      replaces: a.verified && a.handle !== a.pendingHandle ? a.handle : undefined,
+      ...instructionsFor(a.platform, a.pendingHandle!, a.verifyCode!),
+    }));
+  const connected = accounts.filter(isConnected);
+  const cp = connected.filter((a) => PLATFORMS[a.platform].group === "cp");
+  const ai = connected.filter((a) => PLATFORMS[a.platform].group === "ai");
 
   return (
     <div className="mx-auto max-w-6xl px-6 pt-32">
       <p className="label">Coding accounts</p>
       <h1 className="text-4xl font-semibold tracking-tight">Codeforces, LeetCode, AtCoder &amp; more</h1>
       <p className="mt-3 max-w-2xl text-fog">
-        Add your handles and the stats are pulled from each site&apos;s public API (refreshed every 15 minutes, or press refresh). CodeChef and Kaggle have no public API, so they&apos;re saved as quick links.
+        Paste your profile link (or type a handle). Before an account is connected you prove it&apos;s yours, either with a short code on your profile or, for Codeforces, a compile-error submission. Stats then refresh every 15 minutes. CodeChef and Kaggle have no public API, so they&apos;re saved as plain links.
       </p>
 
       <div className="mt-8 rounded-2xl border border-line bg-ink-2 p-5">
-        <AccountForm options={options} />
+        <ConnectAccount platforms={options} pending={pending} />
       </div>
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_320px]">
         <div className="space-y-10">
-          <Section title="Competitive programming" accounts={cp} empty="Add your Codeforces, LeetCode or AtCoder handle above." />
-          <Section title="AI engineering" accounts={ai} empty="Add GitHub or Hugging Face to see your repos, models and spaces." />
+          <Section title="Competitive programming" accounts={cp} empty="Connect Codeforces, LeetCode or AtCoder above." />
+          <Section title="AI engineering" accounts={ai} empty="Connect GitHub or Hugging Face to see your repos, models and spaces." />
         </div>
         <aside className="space-y-6">
           <div className="rounded-2xl border border-line bg-ink-2 p-5">

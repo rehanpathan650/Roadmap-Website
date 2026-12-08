@@ -4,6 +4,7 @@ import "./globals.css";
 import { SmoothScroll } from "@/components/smooth-scroll";
 import { Nav } from "@/components/nav";
 import { Footer } from "@/components/footer";
+import { HideOnLogin } from "@/components/hide-on-login";
 
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
 const mono = Geist_Mono({ variable: "--font-mono-face", subsets: ["latin"] });
@@ -24,7 +25,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <SmoothScroll />
         <Nav />
         <main className="flex-1">{children}</main>
-        <Footer />
+        <HideOnLogin><Footer /></HideOnLogin>
       </body>
     </html>
   );

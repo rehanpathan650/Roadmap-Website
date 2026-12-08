@@ -10,7 +10,7 @@ export type LoginState = { error?: string } | null;
 const safeNext = (v: unknown) => (typeof v === "string" && v.startsWith("/") && !v.startsWith("//") && !v.startsWith("/\\") ? v : "/");
 
 export async function login(_prev: LoginState, form: FormData): Promise<LoginState> {
-  if (!ownerConfigured()) return { error: "No password set yet. Run `npm run set-password` in the project folder." };
+  if (!ownerConfigured()) return { error: "No password set yet. Run `npm.cmd run set-password` in the project folder, then restart the app." };
   const ip = await clientIp();
   if (!(await rateLimit(`login:${ip}`, 10, 15 * 60)).ok) return { error: "Too many attempts. Try again in 15 minutes." };
 

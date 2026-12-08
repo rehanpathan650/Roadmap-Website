@@ -1,4 +1,4 @@
-import { ExternalLink, RefreshCw, Trash2 } from "lucide-react";
+import { BadgeCheck, ExternalLink, RefreshCw, Trash2 } from "lucide-react";
 import { PLATFORMS, type Account } from "@/lib/platforms";
 import { refreshNow, removeAccount } from "@/actions/accounts";
 import { timeAgo } from "@/lib/utils";
@@ -43,7 +43,14 @@ export function AccountHeader({ acc, actions = true }: { acc: Account; actions?:
     <div className="flex flex-wrap items-center gap-3">
       <span className="grid size-9 place-items-center rounded-lg text-xs font-bold text-white" style={{ background: p.color }}>{p.label.slice(0, 2).toUpperCase()}</span>
       <div className="min-w-0 flex-1">
-        <p className="font-semibold leading-tight">{p.label}</p>
+        <p className="flex items-center gap-2 font-semibold leading-tight">
+          {p.label}
+          {acc.verified ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#15803d]/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-[#15803d]"><BadgeCheck size={11} /> Verified</span>
+          ) : (
+            <span className="rounded-full bg-ink-3 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-fog">Link only</span>
+          )}
+        </p>
         <a href={p.profile(acc.handle)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-fog hover:text-paper">
           @{acc.handle} <ExternalLink size={11} />
         </a>

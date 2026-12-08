@@ -94,13 +94,19 @@ model Attachment {
 /// A linked competitive-programming / dev profile (Codeforces, LeetCode, AtCoder, GitHub…).
 /// `stats` is a cached snapshot refreshed from the platform's public API.
 model PlatformAccount {
-  id        String    @id @default(cuid())
-  platform  String    @unique
-  handle    String
-  stats     Json?
-  error     String?
-  fetchedAt DateTime?
-  createdAt DateTime  @default(now())
+  id              String    @id @default(cuid())
+  platform        String    @unique
+  handle          String
+  /// True once ownership was proven (code on profile / Codeforces compile-error submission).
+  verified        Boolean   @default(false)
+  /// Handle being connected (awaiting verification); may differ from a currently verified handle.
+  pendingHandle   String?
+  verifyCode      String?
+  verifyStartedAt DateTime?
+  stats           Json?
+  error           String?
+  fetchedAt       DateTime?
+  createdAt       DateTime  @default(now())
 }
 
 // Personal links (YouTube videos/playlists, articles, problems…) pinned to a roadmap topic.

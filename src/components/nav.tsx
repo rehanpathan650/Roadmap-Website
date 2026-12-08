@@ -47,14 +47,14 @@ export function Nav() {
           <span className="relative grid size-8 place-items-center rounded-full bg-paper font-mono text-[11px] font-bold text-ink transition-transform duration-500 group-hover:rotate-[360deg]">
             FK
           </span>
-          <span className="text-base font-semibold tracking-tight">My Roadmaps</span>
+          <span className="whitespace-nowrap text-base font-semibold tracking-tight">My Roadmaps</span>
         </Link>
 
-        <div className="hidden items-center gap-1 lg:flex">
+        <div className="hidden items-center gap-1 xl:flex">
           {links.map((l) => {
             const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
             return (
-              <Link key={l.href} href={l.href} className="focus-ring relative rounded-full px-4 py-2 text-sm text-fog transition-colors hover:text-paper">
+              <Link key={l.href} href={l.href} className="focus-ring relative whitespace-nowrap rounded-full px-3.5 py-2 text-sm text-fog transition-colors hover:text-paper">
                 {active && (
                   <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-paper/[0.08]" transition={{ type: "spring", bounce: 0.25, duration: 0.6 }} />
                 )}
@@ -64,16 +64,16 @@ export function Nav() {
           })}
         </div>
 
-        <div className="hidden items-center gap-2 lg:flex">
-          <Link href="/guides/new" className="focus-ring rounded-full bg-paper px-4 py-2 text-sm font-medium text-ink transition hover:opacity-85">
+        <div className="hidden items-center gap-2 xl:flex">
+          <Link href="/guides/new" className="focus-ring whitespace-nowrap rounded-full bg-paper px-4 py-2 text-sm font-medium text-ink transition hover:opacity-85">
             + New guide
           </Link>
           <form action={logout}>
-            <button className="focus-ring rounded-full px-3 py-2 text-sm text-fog hover:text-paper">Log out</button>
+            <button className="focus-ring whitespace-nowrap rounded-full px-3 py-2 text-sm text-fog hover:text-paper">Log out</button>
           </form>
         </div>
 
-        <button className="focus-ring rounded-full p-2 lg:hidden" onClick={() => setOpenAt(open ? null : pathname)} aria-label="Toggle menu" aria-expanded={open}>
+        <button className="focus-ring rounded-full p-2 xl:hidden" onClick={() => setOpenAt(open ? null : pathname)} aria-label="Toggle menu" aria-expanded={open}>
           {open ? <X size={20} /> : <Menu size={20} />}
         </button>
       </motion.nav>
@@ -84,7 +84,7 @@ export function Nav() {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="glass absolute inset-x-4 top-20 flex flex-col gap-1 rounded-3xl p-3 lg:hidden"
+            className="glass absolute inset-x-4 top-20 flex flex-col gap-1 rounded-3xl p-3 xl:hidden"
           >
             {links.map((l) => (
               <Link key={l.href} href={l.href} className="rounded-2xl px-4 py-3 text-lg hover:bg-paper/5">{l.label}</Link>

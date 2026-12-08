@@ -9,7 +9,7 @@ import { findTopic, getRoadmap, roadmaps, topicCount, type Roadmap } from "@/con
 import { ProgressRing } from "@/components/fx";
 import { GuideCard } from "@/components/guide-card";
 import { AccountBody, AccountHeader } from "@/components/account-cards";
-import { PLATFORMS, getAccounts, refreshStale, upcomingContests } from "@/lib/platforms";
+import { PLATFORMS, getAccounts, isConnected, refreshStale, upcomingContests } from "@/lib/platforms";
 import { ink, timeAgo } from "@/lib/utils";
 
 type Status = "IN_PROGRESS" | "DONE";
@@ -39,7 +39,7 @@ export default async function Dashboard() {
     db.progress.findMany({ select: { roadmapSlug: true, topicId: true, status: true } }),
     db.progress.findMany({ orderBy: { updatedAt: "desc" }, take: 8 }),
     db.guide.findMany({ orderBy: { updatedAt: "desc" }, take: 3, include: { _count: { select: { resources: true, children: true } } } }),
-    getAccounts(),
+    getAccounts().then((all) => all.filter(isConnected)),
     upcomingContests(8),
     db.progress.count({ where: { status: "DONE", updatedAt: { gte: weekAgo } } }),
   ]);

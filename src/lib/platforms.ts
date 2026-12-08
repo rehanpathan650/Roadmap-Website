@@ -276,7 +276,8 @@ export async function refreshAccount(platform: string) {
   const acc = await db.platformAccount.findUnique({ where: { platform } });
   if (!acc || !isPlatform(acc.platform)) return null;
   const fetcher = FETCHERS[acc.platform];
-  if (!fetcher) return acc;
+  // Only proven (verified) accounts get stats pulled.
+  if (!fetcher || !acc.verified) return acc;
   try {
     const stats = await fetcher(acc.handle);
     return db.platformAccount.update({ where: { id: acc.id }, data: { stats: stats as unknown as Prisma.InputJsonValue, error: null, fetchedAt: new Date() } });
@@ -288,7 +289,7 @@ export async function refreshAccount(platform: string) {
 
 export async function refreshStale() {
   const accounts = await db.platformAccount.findMany();
-  const stale = accounts.filter((a) => isPlatform(a.platform) && FETCHERS[a.platform] && (!a.fetchedAt || Date.now() - a.fetchedAt.getTime() > STALE_MS));
+  const stale = accounts.filter((a) => a.verified && isPlatform(a.platform) && FETCHERS[a.platform] && (!a.fetchedAt || Date.now() - a.fetchedAt.getTime() > STALE_MS));
   await Promise.allSettled(stale.map((a) => refreshAccount(a.platform)));
 }
 
@@ -299,6 +300,9 @@ export async function getAccounts() {
     .map((r) => ({ ...r, platform: r.platform as PlatformId, stats: (r.stats ?? null) as PlatformStats | null }));
 }
 export type Account = Awaited<ReturnType<typeof getAccounts>>[number];
+
+/** Accounts to show as connected: verified ones, plus link-only profiles (CodeChef, Kaggle). */
+export const isConnected = (a: Pick<Account, "verified" | "platform">) => a.verified || !PLATFORMS[a.platform].live;
 
 /* ------------------------------------------------------------------ */
 /* Upcoming contests: Codeforces, LeetCode, CodeChef                    */
