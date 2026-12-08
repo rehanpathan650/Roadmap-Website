@@ -62,8 +62,8 @@ export function GuideEditor({ roadmaps, initial }: { roadmaps: RoadmapOpt[]; ini
     setUploading(true);
     setError(null);
     for (const file of Array.from(files).slice(0, 5)) {
-      if (file.size > 10 * 1024 * 1024) {
-        setError(`${file.name} is larger than 10 MB`);
+      if (file.size > 4 * 1024 * 1024) {
+        setError(`${file.name} is larger than 4 MB`);
         continue;
       }
       const fd = new FormData();
@@ -192,7 +192,7 @@ export function GuideEditor({ roadmaps, initial }: { roadmaps: RoadmapOpt[]; ini
 
         {/* Files */}
         <div>
-          <span className="label">Files · PDF, images, notebooks, zip (10 MB max)</span>
+          <span className="label">Files · PDF, images, notebooks, zip (4 MB max)</span>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}

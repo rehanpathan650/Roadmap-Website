@@ -13,7 +13,7 @@ import { del, get, put } from "@vercel/blob";
 const blobEnabled = () => !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
 const ROOT = path.resolve(process.env.UPLOAD_DIR || "./uploads");
 
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB: Vercel functions reject request bodies over 4.5 MB
 
 // Allowlist (mime -> extension). Content is sniffed via magic bytes, not trusted from the client.
 export const ALLOWED: Record<string, string> = {

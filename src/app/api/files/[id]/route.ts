@@ -24,7 +24,8 @@ export async function GET(_: Request, ctx: RouteContext<"/api/files/[id]">) {
       "X-Content-Type-Options": "nosniff",
       // Sandbox the file so a crafted upload can never run script in our origin.
       "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
-      "Cache-Control": "public, max-age=86400",
+      // Private: never let a shared cache/CDN keep a copy of an owner-only file.
+      "Cache-Control": "private, max-age=3600",
     },
   });
 }

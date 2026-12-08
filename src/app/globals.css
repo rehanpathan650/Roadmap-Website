@@ -142,3 +142,13 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Login page: rating curve draws in, then the end point pops. */
+@keyframes login-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes login-pop { 0%, 70% { opacity: 0; transform: scale(0.4); } 100% { opacity: 1; transform: scale(1); } }
+.login-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: login-draw 1.6s cubic-bezier(.65,0,.35,1) .2s forwards; }
+.login-pop { transform-box: fill-box; transform-origin: center; animation: login-pop 2s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .login-draw { animation: none; stroke-dashoffset: 0; }
+  .login-pop { animation: none; }
+}

@@ -20,13 +20,30 @@ A private, single-owner tracker for two roadmaps, **AI Engineering** (including 
 
 ## Login
 
-There's exactly one account: yours. No sign-up page exists. Set or change the password with:
+There's exactly one account: yours. No sign-up page exists. The password itself is never stored anywhere: only a scrypt hash of it (`OWNER_PASSWORD_HASH`) plus a random `SESSION_SECRET`.
 
-```powershell
+**Set or change the password (local / Docker):**
+
+```
 npm run set-password
 ```
 
-It stores only a scrypt hash (`OWNER_PASSWORD_HASH`) and a random `SESSION_SECRET` in `.env`. Logging in keeps you signed in for a year. Changing the password logs out every browser. Every page, server action and API route checks the session; only `/login` and `/api/health` are public. Login attempts are rate-limited.
+This writes both values into `.env`. Restart the app (or `docker compose up -d`) to pick them up.
+
+**Set or change the password on Vercel:**
+
+1. Run `npm run set-password` locally (it updates `.env`).
+2. In Vercel, open roadmap-website, then Settings, then Environment Variables. Edit `OWNER_PASSWORD_HASH` and `SESSION_SECRET` (Production) and paste the new values from `.env`.
+3. Redeploy (Deployments, then the menu on the latest one, then Redeploy; or push a commit).
+
+Forgot the password? It can't be recovered (only the hash exists). Set a new one as above.
+
+**Security:**
+
+- Every page, server action and API route checks the session; only `/login` and `/api/health` are public.
+- Sessions last 30 days and renew while you use the site. The cookie is HttpOnly, SameSite=Lax and Secure on HTTPS.
+- Changing the password logs out every browser. To log out every browser without changing it, replace `SESSION_SECRET` with a new random value (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`) and redeploy.
+- Login is limited to 10 attempts per IP per 15 minutes. Counters live in Postgres (or Redis if `REDIS_URL` is set), so the limit holds across serverless instances.
 
 ## Run locally (dev)
 

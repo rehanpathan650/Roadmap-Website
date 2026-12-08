@@ -3,11 +3,18 @@ import { createHmac, scryptSync, timingSafeEqual } from "node:crypto";
 /**
  * Single-owner auth. There are no user accounts: one password (stored as a scrypt hash in
  * OWNER_PASSWORD_HASH, format "scrypt:<saltHex>:<hashHex>") unlocks the site, and a signed,
- * HttpOnly cookie keeps you logged in for a year. Set it with `npm run set-password`.
+ * HttpOnly cookie keeps you logged in (30 days, renewed while you use the site). Set it with `npm run set-password`.
  */
 
 export const COOKIE = "owner_session";
-export const MAX_AGE = 60 * 60 * 24 * 365;
+export const MAX_AGE = 60 * 60 * 24 * 30;
+export const cookieOptions = () => ({
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: process.env.COOKIE_SECURE === "true" || process.env.VERCEL === "1",
+  path: "/",
+  maxAge: MAX_AGE,
+});
 
 function secret() {
   const s = process.env.SESSION_SECRET;
@@ -23,6 +30,12 @@ export function createSessionToken() {
   const ver = createHmac("sha256", secret()).update(process.env.OWNER_PASSWORD_HASH ?? "").digest("base64url").slice(0, 10);
   const body = `${exp}.${ver}`;
   return `${body}.${sign(body)}`;
+}
+
+/** Seconds since the token was issued, or null if the token is invalid. */
+export function sessionAge(token: string | undefined | null): number | null {
+  if (!verifySessionToken(token)) return null;
+  return Math.floor(Date.now() / 1000) - (Number(token!.split(".")[0]) - MAX_AGE);
 }
 
 export function verifySessionToken(token: string | undefined | null) {

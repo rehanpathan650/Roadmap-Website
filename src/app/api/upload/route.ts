@@ -14,12 +14,12 @@ export async function POST(req: NextRequest) {
   if (!(await rateLimit(`upload:${await clientIp()}`, 60, 3600)).ok) return NextResponse.json({ error: "Upload limit reached, try later." }, { status: 429 });
 
   const len = Number(req.headers.get("content-length") ?? 0);
-  if (len > MAX_UPLOAD_BYTES + 64 * 1024) return NextResponse.json({ error: "File too large (max 10 MB)." }, { status: 413 });
+  if (len > MAX_UPLOAD_BYTES + 64 * 1024) return NextResponse.json({ error: "File too large (max 4 MB)." }, { status: 413 });
 
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
   if (!(file instanceof File)) return NextResponse.json({ error: "No file" }, { status: 400 });
-  if (file.size === 0 || file.size > MAX_UPLOAD_BYTES) return NextResponse.json({ error: "File too large (max 10 MB)." }, { status: 413 });
+  if (file.size === 0 || file.size > MAX_UPLOAD_BYTES) return NextResponse.json({ error: "File too large (max 4 MB)." }, { status: 413 });
 
   const buf = Buffer.from(await file.arrayBuffer());
   const mime = sniffMime(buf, file.type, file.name);

@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { COOKIE, verifySessionToken } from "@/lib/owner";
+import { COOKIE, cookieOptions, createSessionToken, sessionAge } from "@/lib/owner";
 
 // Everything is private except the unlock page and the container health check.
 const PUBLIC = new Set(["/login", "/api/health"]);
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const authed = verifySessionToken(request.cookies.get(COOKIE)?.value);
+  const age = sessionAge(request.cookies.get(COOKIE)?.value);
+  const authed = age !== null;
   if (!authed && !PUBLIC.has(pathname)) {
     if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const url = new URL("/login", request.url);
@@ -41,17 +42,13 @@ export function proxy(request: NextRequest) {
   requestHeaders.set("Content-Security-Policy", csp);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
+  // Sliding session: re-issue the cookie once a day while the site is in use.
+  if (age !== null && age > 60 * 60 * 24) response.cookies.set(COOKIE, createSessionToken(), cookieOptions());
   return response;
 }
 
 export const config = {
-  matcher: [
-    {
-      source: "/((?!_next/static|_next/image|favicon.ico).*)",
-      missing: [
-        { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
-    },
-  ],
+  // Run on every request, prefetches included: skipping requests with a prefetch header would let anyone
+  // read private pages by sending that header themselves.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

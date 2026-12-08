@@ -130,6 +130,11 @@ Pick a paper with code and a small model. Reproduce one table on a single GPU (C
 ];
 
 async function main() {
+  // On deploys: seed a fresh database only, so guides you deleted don't come back.
+  if (process.env.SEED_IF_EMPTY && (await db.guide.count()) > 0) {
+    console.log("[seed] guides exist; skipping.");
+    return;
+  }
   const ids = new Map<string, string>();
   for (const g of guides) {
     const existing = await db.guide.findUnique({ where: { slug: g.slug } });

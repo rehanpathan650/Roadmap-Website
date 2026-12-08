@@ -21,8 +21,8 @@ if (process.argv.includes("--random")) {
   password = randomBytes(15).toString("base64url");
   console.log(`Generated password (shown once, save it in your password manager): ${password}`);
 } else {
-  password = await ask("New password (min 8 chars): ");
-  if (password.length < 8) {
+  password = await ask("New password (min 12 chars): ");
+  if (password.length < 12) {
     console.error("Too short.");
     process.exit(1);
   }

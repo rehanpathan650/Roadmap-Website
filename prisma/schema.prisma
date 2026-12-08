@@ -121,3 +121,11 @@ model TopicLink {
 
   @@index([roadmapSlug, topicId])
 }
+
+/// Fixed-window counters for login/upload limits. Kept in Postgres so limits hold across
+/// serverless instances (memory is per-instance on Vercel) when Redis isn't configured.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+}
